@@ -1,0 +1,10 @@
+diff --git a/server.ts b/server.ts
+index ccde9f3..5b3bc91 100644
+--- a/server.ts
++++ b/server.ts
+@@ -16,4 +16,4 @@
+   INITIAL_USER, 
+   MOCK_COMPANY_USER, 
+   MOCK_ADMIN_USER 
+-} from './src/data';
++} from './src/data.ts';
