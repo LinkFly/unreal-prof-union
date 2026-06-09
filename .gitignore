@@ -11,6 +11,3 @@ coverage/
 database.db
 database.db-shm
 database.db-wal
-
-# Database backups
-database-*.sql

@@ -80,6 +80,30 @@ export function exportDb(dbPath: string, destPath: string): boolean {
   }
 }
 
+function getTimestamp(): string {
+  const now = new Date();
+  return now.getFullYear() +
+    String(now.getMonth() + 1).padStart(2, '0') +
+    String(now.getDate()).padStart(2, '0') +
+    '-' +
+    String(now.getHours()).padStart(2, '0') +
+    String(now.getMinutes()).padStart(2, '0') +
+    String(now.getSeconds()).padStart(2, '0');
+}
+
+function getLatestDatabaseSql(): string | null {
+  const files = fs.readdirSync('.');
+  const dbSqlFiles = files
+    .filter(f => /^database-\d{8}-\d{6}\.sql$/.test(f))
+    .map(f => ({
+      name: f,
+      time: fs.statSync(f).mtime.getTime()
+    }))
+    .sort((a, b) => b.time - a.time);
+  
+  return dbSqlFiles.length > 0 ? dbSqlFiles[0].name : null;
+}
+
 export function importDb(sqlPath: string, dbPath: string): boolean {
   if (!fs.existsSync(sqlPath)) {
     console.error(`SQL dump file ${sqlPath} does not exist. Cannot import.`);
@@ -88,16 +112,7 @@ export function importDb(sqlPath: string, dbPath: string): boolean {
 
   // Backup current db if it exists
   if (fs.existsSync(dbPath)) {
-    const now = new Date();
-    const timestamp = now.getFullYear() +
-      String(now.getMonth() + 1).padStart(2, '0') +
-      String(now.getDate()).padStart(2, '0') +
-      '-' +
-      String(now.getHours()).padStart(2, '0') +
-      String(now.getMinutes()).padStart(2, '0') +
-      String(now.getSeconds()).padStart(2, '0');
-    
-    const backupPath = path.join(path.dirname(dbPath), `database-${timestamp}.sql`);
+    const backupPath = path.join(path.dirname(dbPath), `database-${getTimestamp()}.sql`);
     console.log(`Backing up current database to ${backupPath}...`);
     exportDb(dbPath, backupPath);
   }
@@ -140,10 +155,16 @@ const action = process.argv[2];
 const dbPath = path.resolve('./database.db');
 
 if (action === 'export') {
-  const dest = process.argv[3] || path.resolve('./example.database.sql');
+  const dest = process.argv[3] || path.resolve(`./database-${getTimestamp()}.sql`);
   exportDb(dbPath, dest);
 } else if (action === 'import') {
-  const src = process.argv[3] || path.resolve('./example.database.sql');
+  let src = process.argv[3];
+  if (!src) {
+    const latest = getLatestDatabaseSql();
+    src = latest ? path.resolve(latest) : path.resolve('./example.database.sql');
+  } else {
+    src = path.resolve(src);
+  }
   importDb(src, dbPath);
 } else if (action) {
   console.log('Usage: npx tsx db-manager.ts [export|import] [file_path]');
